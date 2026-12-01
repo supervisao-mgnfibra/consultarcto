@@ -8,6 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;800&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <style>
   :root {
     color-scheme: dark;
@@ -16,149 +17,127 @@
     --preto: #000000;
     --cinza-claro: #D9D9D9;
     --cinza-escuro: #4A4A4A;
-    --fundo: #000000;
     --superficie: #141414;
-    --texto: #FFFFFF;
-    --texto-suave: #D9D9D9;
-    --linha: #4A4A4A;
-    --glow: 0 0 18px rgba(237, 28, 36, .55), 0 0 2px rgba(237, 28, 36, .9);
-    box-sizing: border-box;
-    padding-top: env(safe-area-inset-top, 0px);
-    padding-bottom: env(safe-area-inset-bottom, 0px);
+    --glow: 0 0 18px rgba(237, 28, 36, .6), 0 0 3px rgba(237, 28, 36, .9);
   }
-  *, *::before, *::after { box-sizing: inherit; }
-  html, body { margin: 0; }
+  *, *::before, *::after { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
   body {
-    background: var(--fundo);
-    background-image: radial-gradient(ellipse 90% 40% at 50% 0%, rgba(237,28,36,.22), transparent 70%);
-    background-repeat: no-repeat;
-    color: var(--texto);
-    font-family: "Barlow", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-    font-size: 16px;
-    line-height: 1.45;
-    min-height: 100vh;
+    background: var(--preto); color: var(--branco);
+    font-family: "Barlow", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; font-size: 16px; line-height: 1.4;
+    display: flex; flex-direction: column; height: 100dvh;
+    padding-top: env(safe-area-inset-top, 0px);
   }
-  .app { max-width: 560px; margin: 0 auto; padding: 20px 16px 40px; }
 
-  header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 18px; }
-  .marca {
-    font-family: "Barlow Condensed", "Arial Narrow", sans-serif;
-    font-weight: 800; font-size: 30px; line-height: 1; letter-spacing: .5px;
-    color: var(--branco);
+  /* Topo */
+  header {
+    flex: none; display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 12px 12px 10px;
+    background: radial-gradient(ellipse 80% 120% at 0% 0%, rgba(237,28,36,.25), transparent 70%);
   }
+  .marca { font-family: "Barlow Condensed", "Arial Narrow", sans-serif; font-weight: 800; font-size: 26px; line-height: 1; }
   .marca b { color: var(--vermelho); text-shadow: var(--glow); }
-  .marca small { display: block; font-family: "Barlow", sans-serif; font-weight: 500; font-size: 14px; color: var(--texto-suave); letter-spacing: 0; margin-top: 4px; }
+  .marca small { display: block; font-family: "Barlow", sans-serif; font-weight: 500; font-size: 13px; color: var(--cinza-claro); margin-top: 3px; }
+  .topo-acoes { display: flex; gap: 8px; }
 
   .btn {
     appearance: none; border: 2px solid var(--branco); background: transparent; color: var(--branco);
-    font: 600 15px "Barlow", sans-serif; padding: 10px 14px; border-radius: 10px; cursor: pointer;
-    display: inline-flex; align-items: center; justify-content: center; gap: 8px; text-decoration: none;
-    min-height: 44px;
+    font: 600 15px "Barlow", sans-serif; padding: 8px 12px; border-radius: 10px; cursor: pointer;
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px; text-decoration: none; min-height: 44px;
   }
-  .btn:focus-visible, .chip:focus-visible { outline: 3px solid var(--vermelho); outline-offset: 2px; }
-  .btn-vermelho { background: var(--vermelho); border-color: var(--branco); box-shadow: var(--glow); }
-  .btn[disabled] { opacity: .5; cursor: default; }
+  .btn:focus-visible, .linha:focus-visible { outline: 3px solid var(--vermelho); outline-offset: -3px; }
+  .btn-vermelho { background: var(--vermelho); box-shadow: var(--glow); }
+  .btn[aria-pressed="true"] { border-color: var(--vermelho); background: rgba(237,28,36,.25); }
+  .btn[disabled] { opacity: .5; }
 
-  .status {
-    display: flex; align-items: center; gap: 10px; font-size: 14px; color: var(--texto-suave);
-    margin-bottom: 14px; min-height: 24px;
-  }
-  .ponto { width: 10px; height: 10px; border-radius: 50%; background: var(--cinza-escuro); flex: none; }
-  .ponto.ok { background: var(--vermelho); box-shadow: var(--glow); }
-  .ponto.busca { background: var(--vermelho); animation: pulsa 1s infinite; }
-  @keyframes pulsa { 50% { opacity: .25; } }
-
-  .filtros { display: flex; gap: 8px; margin-bottom: 18px; }
-  .chip {
-    appearance: none; border: 2px solid var(--linha); background: transparent; color: var(--texto-suave);
-    font: 500 14px "Barlow", sans-serif; padding: 8px 12px; border-radius: 999px; cursor: pointer; min-height: 40px;
-  }
-  .chip[aria-pressed="true"] { border-color: var(--vermelho); color: var(--branco); background: rgba(237,28,36,.15); }
-
-  /* CTO mais próxima: o destaque da tela */
-  .principal {
-    border: 3px solid var(--branco); border-radius: 18px; padding: 18px; margin-bottom: 18px;
-    background: linear-gradient(160deg, rgba(237,28,36,.28), rgba(0,0,0,0) 60%), var(--superficie);
-    box-shadow: 0 0 30px rgba(237,28,36,.35);
-  }
-  .principal .legenda { font-size: 14px; color: var(--texto-suave); margin: 0 0 2px; }
-  .distancia {
-    font-family: "Barlow Condensed", "Arial Narrow", sans-serif; font-weight: 800;
-    font-size: 72px; line-height: .95; color: var(--branco); margin: 0;
-  }
-  .distancia span { font-size: 32px; color: var(--vermelho); text-shadow: var(--glow); margin-left: 4px; }
-  .nome { font-family: "Barlow Condensed", sans-serif; font-weight: 600; font-size: 26px; margin: 10px 0 2px; }
-  .end { font-size: 14px; color: var(--texto-suave); margin: 0 0 12px; }
-
-  .portas { display: flex; flex-wrap: wrap; gap: 4px; margin: 0 0 6px; }
-  .porta { width: 16px; height: 16px; border-radius: 4px; border: 2px solid var(--cinza-claro); }
-  .porta.ocupada { background: var(--cinza-escuro); border-color: var(--cinza-escuro); }
-  .portas-txt { font-size: 14px; color: var(--texto-suave); margin: 0 0 14px; }
-  .portas-txt strong { color: var(--branco); }
-  .portas-txt .zero { color: var(--vermelho); }
-
-  .acoes { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-
-  /* Demais CTOs */
+  /* Lista */
+  .lista-wrap { flex: none; max-height: 52dvh; overflow-y: auto; border-top: 1px solid var(--cinza-escuro); }
   .lista { list-style: none; margin: 0; padding: 0; }
-  .item {
-    display: grid; grid-template-columns: 64px 1fr; gap: 4px 14px; align-items: start;
-    padding: 14px 0; border-top: 1px solid var(--linha);
+  .item { border-bottom: 1px solid var(--cinza-escuro); }
+  .linha {
+    appearance: none; width: 100%; background: none; border: none; color: inherit; text-align: left; cursor: pointer;
+    display: grid; grid-template-columns: 34px 1fr auto; align-items: center; gap: 12px;
+    padding: 10px 12px; font: inherit; min-height: 56px;
   }
-  .item .dist {
-    grid-row: span 3; font-family: "Barlow Condensed", sans-serif; font-weight: 800; font-size: 26px;
-    line-height: 1; color: var(--branco);
+  .num {
+    width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center;
+    font: 800 17px "Barlow Condensed", sans-serif; background: var(--vermelho); border: 2px solid var(--branco);
   }
-  .item .dist small { display: block; font-size: 14px; color: var(--vermelho); font-weight: 600; }
-  .item .nome { font-size: 20px; margin: 0; }
-  .item .end { margin: 0; }
-  .item .acoes { grid-column: 2; margin-top: 8px; }
-  .item .btn { font-size: 14px; padding: 8px 10px; min-height: 40px; }
+  .num.cheia { background: var(--cinza-escuro); }
+  .info { min-width: 0; }
+  .nome { font: 600 20px/1.1 "Barlow Condensed", sans-serif; display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .livres { font-size: 13px; color: var(--cinza-claro); }
+  .livres .zero { color: var(--vermelho); font-weight: 600; }
+  .dist { font: 800 24px/1 "Barlow Condensed", sans-serif; white-space: nowrap; text-align: right; }
+  .dist small { font-size: 14px; color: var(--vermelho); margin-left: 2px; }
 
-  .aviso {
-    border: 2px solid var(--vermelho); border-radius: 14px; padding: 16px; background: rgba(237,28,36,.1);
-  }
-  .aviso p { margin: 0 0 12px; }
-  .rodape { font-size: 12px; color: var(--cinza-escuro); text-align: center; margin-top: 24px; }
+  .item.ativo { background: linear-gradient(100deg, rgba(237,28,36,.28), rgba(237,28,36,.05) 70%); box-shadow: inset 4px 0 0 var(--vermelho); }
+  .item.ativo .num { box-shadow: var(--glow); }
+  .detalhe { display: none; padding: 0 12px 14px 58px; }
+  .item.ativo .detalhe { display: block; }
+  .end { font-size: 14px; color: var(--cinza-claro); margin: 0 0 10px; }
+  .portas { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 12px; }
+  .porta { width: 14px; height: 14px; border-radius: 3px; border: 2px solid var(--cinza-claro); }
+  .porta.ocupada { background: var(--cinza-escuro); border-color: var(--cinza-escuro); }
+  .acoes { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 
-  @media (prefers-reduced-motion: reduce) { .ponto.busca { animation: none; } }
+  /* Mapa */
+  #mapa { flex: 1; min-height: 200px; background: #0a0a0a; border-top: 3px solid var(--branco); }
+  .leaflet-container { font-family: inherit; }
+  .leaflet-control-attribution { background: rgba(0,0,0,.6) !important; color: var(--cinza-claro) !important; font-size: 10px; }
+  .leaflet-control-attribution a { color: var(--cinza-claro) !important; }
+  .leaflet-bottom { margin-bottom: env(safe-area-inset-bottom, 0px); }
+
+  .pino-wrap { background: none; border: none; }
+  .pino {
+    width: 36px; height: 36px; border-radius: 50% 50% 50% 0; transform: rotate(-45deg);
+    background: var(--vermelho); border: 3px solid var(--branco); display: grid; place-items: center; transition: transform .15s;
+  }
+  .pino span { transform: rotate(45deg); font: 800 17px "Barlow Condensed", sans-serif; color: var(--branco); }
+  .pino.cheia { background: var(--cinza-escuro); }
+  .pino.ativo { transform: rotate(-45deg) scale(1.3); box-shadow: var(--glow); }
+  .eu-wrap { background: none; border: none; }
+  .eu { width: 20px; height: 20px; border-radius: 50%; background: var(--branco); border: 4px solid var(--vermelho); box-shadow: 0 0 0 6px rgba(255,255,255,.18); }
+
+  .nota { font-size: 12px; color: var(--cinza-claro); opacity: .75; text-align: center; margin: 0; padding: 6px 12px; }
+
+  /* Mensagens */
+  .mensagem { padding: 16px 12px; }
+  .mensagem p { margin: 0 0 12px; }
+  .carregando { display: flex; align-items: center; gap: 10px; color: var(--cinza-claro); }
+  .carregando::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--vermelho); animation: pulsa 1s infinite; }
+  @keyframes pulsa { 50% { opacity: .25; } }
+  @media (prefers-reduced-motion: reduce) { .pino { transition: none; } .carregando::before { animation: none; } }
 </style>
 </head>
 <body>
-<div class="app">
-  <header>
-    <div class="marca">MGN <b>FIBRA</b><small>CTOs perto de você</small></div>
-    <button class="btn" id="btnAtualizar" type="button" aria-label="Atualizar localização">↻ Atualizar</button>
-  </header>
-
-  <div class="status" role="status" aria-live="polite">
-    <div class="ponto busca" id="ponto"></div><span id="statusTxt">Pegando sua localização…</span>
+<header>
+  <div class="marca">MGN <b>FIBRA</b><small>CTOs perto de você</small></div>
+  <div class="topo-acoes">
+    <button class="btn" id="btnLivre" type="button" aria-pressed="false">Com porta livre</button>
+    <button class="btn" id="btnAtualizar" type="button" aria-label="Atualizar localização">↻</button>
   </div>
+</header>
 
-  <div class="filtros">
-    <button class="chip" id="chipLivre" type="button" aria-pressed="false">Só com porta livre</button>
-  </div>
+<div class="lista-wrap" id="listaWrap" aria-live="polite"></div>
+<p class="nota">Distâncias em linha reta. A rota real pode ser maior.</p>
+<div id="mapa" aria-label="Mapa das CTOs próximas"></div>
 
-  <main id="conteudo"></main>
-
-  <p class="rodape">Distâncias em linha reta. A rota real pode ser maior.</p>
-</div>
-
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
   // ====== CONFIGURAÇÃO ======
   const API_URL = 'https://script.googleusercontent.com/a/macros/mgnfibra.com.br/echo?user_content_key=AUkAhnQM1B0MUQvwWEzQkDgjzc5Xkp__I7M4wTyU0bc23zFfTzZCnHpISWKQqFfBhFmA3rlt1BF1GTGruHWHBGmpoK-6MBuXdKo2oTRZOf9EJVXCyU3ilkEHrl9Z7jY1VcUfhlfDaS03_h4HvOnTdENf5qDZZ8LTTooP0JSyymAoPvlMrMW2LZgwx2n5GkdRc9DEzOPybjUuDe5x_zAXfL5ZKOC74tLpab0I5-aSsT-Y6QSpJhfSVP1KunZbWpj6e4wxfLPZX6WMM7ORRZnLPhbCZ7jLdNGcbvTJ59158YgAPfm-MkpyLQc&lib=MCgyrihPYhdUByjCVhZVHnaChXOurwF2y';
   const QTD = 5;
 
-  let ctos = null;
-  let posicao = null;
-  let soLivre = false;
-
+  let ctos = null, posicao = null, soLivre = false;
+  let lista = [], pinos = [], ativo = -1;
   const $ = id => document.getElementById(id);
 
-  function status(txt, tipo) {
-    $('statusTxt').textContent = txt;
-    $('ponto').className = 'ponto ' + (tipo || '');
-  }
+  const mapa = L.map('mapa', { zoomControl: false }).setView([-8.05, -34.9], 13);
+  L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+    maxZoom: 20, subdomains: 'abcd', attribution: '&copy; OpenStreetMap &copy; CARTO'
+  }).addTo(mapa);
+  const camada = L.layerGroup().addTo(mapa);
 
   function distanciaM(lat1, lng1, lat2, lng2) {
     const R = 6371000, r = Math.PI / 180;
@@ -166,94 +145,103 @@
     const a = Math.sin(dLat / 2) ** 2 + Math.cos(lat1 * r) * Math.cos(lat2 * r) * Math.sin(dLng / 2) ** 2;
     return 2 * R * Math.asin(Math.sqrt(a));
   }
-
   function formata(m) {
-    if (m < 1000) return { n: Math.round(m), u: 'm' };
-    return { n: (m / 1000).toFixed(1).replace('.', ','), u: 'km' };
+    return m < 1000 ? { n: Math.round(m), u: 'm' } : { n: (m / 1000).toFixed(1).replace('.', ','), u: 'km' };
   }
-
   function esc(s) {
     return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   }
 
-  function linksRota(c) {
-    const g = `https://www.google.com/maps/dir/?api=1&destination=${c.lat},${c.lng}&travelmode=driving`;
-    const w = `https://waze.com/ul?ll=${c.lat},${c.lng}&navigate=yes`;
-    return { g, w };
-  }
+  function selecionar(i, rolar) {
+    ativo = i;
+    document.querySelectorAll('.item').forEach((el, k) => {
+      el.classList.toggle('ativo', k === i);
+      el.querySelector('.linha').setAttribute('aria-expanded', String(k === i));
+    });
+    pinos.forEach((p, k) => {
+      p.getElement()?.querySelector('.pino')?.classList.toggle('ativo', k === i);
+      p.setZIndexOffset(k === i ? 900 : 0);
+    });
+    if (rolar) document.querySelectorAll('.item')[i]?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
 
-  function portasHtml(c) {
-    const total = Number(c.portas) || 0;
-    const livres = Math.max(0, Number(c.livres) || 0);
-    let quadros = '';
-    for (let i = 0; i < total; i++) {
-      quadros += `<div class="porta ${i < total - livres ? 'ocupada' : ''}"></div>`;
-    }
-    const txt = livres === 0
-      ? `<span class="zero">Sem porta livre</span> de ${total}`
-      : `<strong>${livres}</strong> ${livres === 1 ? 'porta livre' : 'portas livres'} de ${total}`;
-    return `<div class="portas" aria-hidden="true">${quadros}</div><p class="portas-txt">${txt}</p>`;
+    // a lista muda de altura: o mapa precisa se ajustar antes de enquadrar
+    setTimeout(() => {
+      mapa.invalidateSize();
+      const { latitude: la, longitude: lo } = posicao.coords;
+      const c = lista[i];
+      mapa.fitBounds([[la, lo], [c.lat, c.lng]], { padding: [50, 50], maxZoom: 18 });
+    }, 60);
   }
 
   function render() {
     if (!ctos || !posicao) return;
     const { latitude: la, longitude: lo } = posicao.coords;
 
-    let lista = ctos
+    lista = ctos
       .filter(c => !soLivre || Number(c.livres) > 0)
       .map(c => ({ ...c, d: distanciaM(la, lo, c.lat, c.lng) }))
       .sort((a, b) => a.d - b.d)
       .slice(0, QTD);
 
+    camada.clearLayers();
+    pinos = [];
+    L.marker([la, lo], {
+      icon: L.divIcon({ className: 'eu-wrap', html: '<div class="eu"></div>', iconSize: [20, 20], iconAnchor: [10, 10] }),
+      zIndexOffset: 1000, keyboard: false
+    }).addTo(camada);
+
     if (!lista.length) {
-      $('conteudo').innerHTML = `<div class="aviso"><p>Nenhuma CTO encontrada com esse filtro.</p>
+      $('listaWrap').innerHTML = `<div class="mensagem"><p>Nenhuma CTO encontrada com esse filtro.</p>
         <button class="btn" type="button" onclick="alternaLivre()">Mostrar todas</button></div>`;
+      setTimeout(() => { mapa.invalidateSize(); mapa.setView([la, lo], 16); }, 60);
       return;
     }
 
-    const [p, ...resto] = lista;
-    const dp = formata(p.d), rp = linksRota(p);
+    let html = '<ul class="lista">';
+    lista.forEach((c, i) => {
+      const d = formata(c.d);
+      const total = Number(c.portas) || 0, livres = Math.max(0, Number(c.livres) || 0);
+      const cheia = livres === 0;
+      let quadros = '';
+      for (let k = 0; k < total; k++) quadros += `<div class="porta ${k < total - livres ? 'ocupada' : ''}"></div>`;
+      const txtLivres = cheia ? `<span class="zero">Sem porta livre</span> de ${total}`
+        : `${livres} ${livres === 1 ? 'porta livre' : 'portas livres'} de ${total}`;
+      const g = `https://www.google.com/maps/dir/?api=1&destination=${c.lat},${c.lng}&travelmode=driving`;
+      const w = `https://waze.com/ul?ll=${c.lat},${c.lng}&navigate=yes`;
 
-    let html = `
-      <section class="principal" aria-label="CTO mais próxima">
-        <p class="legenda">CTO mais próxima</p>
-        <p class="distancia">${dp.n}<span>${dp.u}</span></p>
-        <h2 class="nome">${esc(p.nome)}</h2>
-        <p class="end">${esc(p.end)}</p>
-        ${portasHtml(p)}
-        <div class="acoes">
-          <a class="btn btn-vermelho" href="${rp.g}" target="_blank" rel="noopener">Ir pelo Maps</a>
-          <a class="btn" href="${rp.w}" target="_blank" rel="noopener">Ir pelo Waze</a>
-        </div>
-      </section>`;
-
-    if (resto.length) {
-      html += '<ul class="lista">';
-      resto.forEach(c => {
-        const d = formata(c.d), r = linksRota(c);
-        html += `
-          <li class="item">
-            <div class="dist">${d.n}<small>${d.u}</small></div>
-            <h3 class="nome">${esc(c.nome)}</h3>
+      html += `
+        <li class="item">
+          <button class="linha" type="button" aria-expanded="false" data-i="${i}">
+            <span class="num ${cheia ? 'cheia' : ''}">${i + 1}</span>
+            <span class="info"><span class="nome">${esc(c.nome)}</span><span class="livres">${txtLivres}</span></span>
+            <span class="dist">${d.n}<small>${d.u}</small></span>
+          </button>
+          <div class="detalhe">
             <p class="end">${esc(c.end)}</p>
-            <div>${portasHtml(c)}</div>
+            <div class="portas" aria-hidden="true">${quadros}</div>
             <div class="acoes">
-              <a class="btn btn-vermelho" href="${r.g}" target="_blank" rel="noopener">Maps</a>
-              <a class="btn" href="${r.w}" target="_blank" rel="noopener">Waze</a>
+              <a class="btn btn-vermelho" href="${g}" target="_blank" rel="noopener">Ir pelo Maps</a>
+              <a class="btn" href="${w}" target="_blank" rel="noopener">Ir pelo Waze</a>
             </div>
-          </li>`;
-      });
-      html += '</ul>';
-    }
-    $('conteudo').innerHTML = html;
+          </div>
+        </li>`;
 
-    const prec = Math.round(posicao.coords.accuracy);
-    status(`Localização encontrada (precisão de ${prec} m)`, 'ok');
-  }
+      const m = L.marker([c.lat, c.lng], {
+        icon: L.divIcon({
+          className: 'pino-wrap',
+          html: `<div class="pino ${cheia ? 'cheia' : ''}"><span>${i + 1}</span></div>`,
+          iconSize: [36, 36], iconAnchor: [18, 36]
+        }),
+        title: c.nome
+      }).addTo(camada);
+      m.on('click', () => selecionar(i, true));
+      pinos.push(m);
+    });
+    html += '</ul>';
+    $('listaWrap').innerHTML = html;
+    document.querySelectorAll('.linha').forEach(b => b.addEventListener('click', () => selecionar(Number(b.dataset.i), false)));
 
-  function erroTela(msg) {
-    $('conteudo').innerHTML = `<div class="aviso"><p>${msg}</p>
-      <button class="btn btn-vermelho" type="button" onclick="iniciar()">Tentar de novo</button></div>`;
+    selecionar(0, false);
   }
 
   async function carregarCtos() {
@@ -263,17 +251,20 @@
     if (!Array.isArray(dados)) throw new Error('lista');
     ctos = dados;
   }
-
   function pegarPosicao() {
     return new Promise((ok, falha) => {
       if (!navigator.geolocation) return falha({ code: 0 });
       navigator.geolocation.getCurrentPosition(ok, falha, { enableHighAccuracy: true, timeout: 20000, maximumAge: 0 });
     });
   }
+  function erro(msg) {
+    $('listaWrap').innerHTML = `<div class="mensagem"><p>${msg}</p>
+      <button class="btn btn-vermelho" type="button" onclick="iniciar()">Tentar de novo</button></div>`;
+  }
 
   async function iniciar() {
     $('btnAtualizar').disabled = true;
-    status('Pegando sua localização…', 'busca');
+    $('listaWrap').innerHTML = '<div class="mensagem"><div class="carregando">Pegando sua localização…</div></div>';
     try {
       const [pos] = await Promise.all([
         pegarPosicao(),
@@ -282,16 +273,10 @@
       posicao = pos;
       render();
     } catch (e) {
-      status('Não foi possível concluir', '');
-      if (e && e.lista) {
-        erroTela('Não foi possível carregar as CTOs. Verifique a internet e tente de novo.');
-      } else if (e && e.code === 1) {
-        erroTela('A localização está bloqueada. Libere a localização para este site nas configurações do navegador e tente de novo.');
-      } else if (e && e.code === 3) {
-        erroTela('O GPS demorou para responder. Vá para um lugar aberto e tente de novo.');
-      } else {
-        erroTela('Não foi possível pegar sua localização. Confira se o GPS do celular está ligado.');
-      }
+      if (e && e.lista) erro('Não foi possível carregar as CTOs. Verifique a internet e tente de novo.');
+      else if (e && e.code === 1) erro('A localização está bloqueada. Libere a localização para este site nas configurações do navegador e tente de novo.');
+      else if (e && e.code === 3) erro('O GPS demorou para responder. Vá para um lugar aberto e tente de novo.');
+      else erro('Não foi possível pegar sua localização. Confira se o GPS do celular está ligado.');
     } finally {
       $('btnAtualizar').disabled = false;
     }
@@ -299,12 +284,12 @@
 
   function alternaLivre() {
     soLivre = !soLivre;
-    $('chipLivre').setAttribute('aria-pressed', String(soLivre));
+    $('btnLivre').setAttribute('aria-pressed', String(soLivre));
     render();
   }
 
   $('btnAtualizar').addEventListener('click', iniciar);
-  $('chipLivre').addEventListener('click', alternaLivre);
+  $('btnLivre').addEventListener('click', alternaLivre);
   iniciar();
 </script>
 </body>
