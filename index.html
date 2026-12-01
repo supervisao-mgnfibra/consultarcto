@@ -84,6 +84,8 @@
   /* Mapa */
   #mapa { flex: 1; min-height: 200px; background: #0a0a0a; border-top: 3px solid var(--branco); }
   .leaflet-container { font-family: inherit; }
+  /* deixa o mapa escuro, no padrão da marca */
+  .leaflet-tile-pane { filter: invert(1) hue-rotate(180deg) brightness(.85) contrast(.95) saturate(.6); }
   .leaflet-control-attribution { background: rgba(0,0,0,.6) !important; color: var(--cinza-claro) !important; font-size: 10px; }
   .leaflet-control-attribution a { color: var(--cinza-claro) !important; }
   .leaflet-bottom { margin-bottom: env(safe-area-inset-bottom, 0px); }
@@ -134,8 +136,8 @@
   const $ = id => document.getElementById(id);
 
   const mapa = L.map('mapa', { zoomControl: false }).setView([-8.05, -34.9], 13);
-  L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
-    maxZoom: 20, subdomains: 'abcd', attribution: '&copy; OpenStreetMap &copy; CARTO'
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    maxZoom: 19, attribution: '&copy; OpenStreetMap'
   }).addTo(mapa);
   const camada = L.layerGroup().addTo(mapa);
 
